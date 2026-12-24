@@ -1,10 +1,43 @@
 # Copilot Proxy Launcher
 
-从 Windows PowerShell 或 Git Bash 打开 [Microsoft 365 Copilot](https://copilot.cloud.microsoft/)。默认使用系统浏览器，也可指定已有的 HTTP 正向代理，在独立的 Microsoft Edge 窗口中登录。
+在 Windows Git Bash 或 PowerShell 中与 Microsoft 365 Copilot 多轮问答，也可打开网页版。脚本不提供代理服务器，不修改系统代理。本项目与微软无隶属关系。
 
-脚本不提供代理服务器，不改系统代理。登录、账号切换和多因素认证均在微软页面完成。本项目与微软无隶属关系。
+## 终端聊天（预览）
 
-## 快速开始
+安装 Git for Windows 和 Python 3.8 或以上版本，下载整个仓库，确保 `copilot.sh` 和 `chat.py` 在同一目录。仅依赖 Python 标准库。
+
+需要组织批准的 Microsoft Entra 公共客户端应用、允许设备代码流的工作或学校账号，以及 Microsoft 365 Copilot 附加许可证。个人微软账号和仅有免费网页聊天权限的账号不支持此接口。使用前向管理员确认下列 Microsoft Graph 委托权限，涉及邮件、会议及站点等敏感数据，请核对应用身份与授权范围。
+
+```text
+Sites.Read.All Mail.Read People.Read.All OnlineMeetingTranscript.Read.All
+Chat.Read ChannelMessage.Read.All ExternalItem.Read.All
+```
+
+在 Git Bash 中将示例值替换为组织提供的应用程序客户端 ID。单租户应用还需设置目录租户 ID。两者均为 GUID，无需客户端密钥。
+
+```bash
+export COPILOT_CLIENT_ID='应用客户端ID'
+export COPILOT_TENANT_ID='目录租户ID'
+bash copilot.sh --chat
+```
+
+Windows PowerShell 使用相同入口。
+
+```powershell
+$env:COPILOT_CLIENT_ID = '应用客户端ID'
+$env:COPILOT_TENANT_ID = '目录租户ID'
+& "C:\Program Files\Git\bin\bash.exe" ./copilot.sh --chat
+```
+
+需要代理时在命令末尾加 `--proxy http://127.0.0.1:7890`，替换为获准使用的地址。聊天模式默认直连，指定代理仅适用于脚本的授权和 Graph 请求，不改变浏览器的网络。代理需支持 HTTPS CONNECT，无交互式代理认证。组织须允许访问 login.microsoftonline.com、graph.microsoft.com 和设备验证页面。
+
+首次启动和每次重启时，在手机或电脑上访问终端显示的微软验证地址，输入本次设备码并核对应用。不要分享设备码。授权后回到终端输入问题，回车发送。输入 `/new` 新建对话，`/exit` 退出。令牌仅保存在进程内存中，到期后重新运行。问题会发送给微软，默认时区为 Asia/Shanghai，可通过 COPILOT_TIMEZONE 设置 IANA 时区。
+
+聊天功能调用 [Microsoft 365 Copilot Chat API 预览版](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/ai-services/chat/overview)，使用[设备码授权](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code)。[创建会话所需权限](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/ai-services/chat/copilotroot-post-conversations)由微软规定。此预览接口不适合生产环境。
+
+可用 `python -B -m unittest discover -s tests` 运行模拟测试。真实账号授权及 Windows 终端聊天尚未验收。
+
+## 网页模式
 
 安装 [Git for Windows](https://git-scm.com/downloads/win)，下载 `copilot.sh`，在文件所在目录打开终端。代理模式需要 Microsoft Edge。将下方示例地址换成你获准使用的代理地址。
 
@@ -33,7 +66,7 @@ $bash = "C:\Program Files\Git\bin\bash.exe"
 
 每个代理地址使用独立的 Edge 数据目录，位于 `%LOCALAPPDATA%\CopilotProxy`。同一地址再次启动会复用浏览器数据。该窗口的其他标签页也可能经过代理，请仅使用可信代理。组织的浏览器策略可能影响代理设置和登录。
 
-## 排查网络
+## 排查网页网络（不检测 Graph 聊天权限）
 
 ```bash
 bash copilot.sh --check
@@ -44,7 +77,7 @@ PowerShell 中将上面的 `bash copilot.sh` 换成 `& $bash ./copilot.sh`。
 
 检测使用 curl 请求 Copilot 和两个微软登录域名，不跟随跳转。未指定代理时 curl 直接连接，与默认浏览器的网络设置可能不同。全部返回 2xx 或 3xx 时退出码为 0，连接失败或其他状态码为 1，参数错误为 2。需要认证的代理可能在浏览器中可用，但无法通过此检测。
 
-已在 macOS 测试 curl 直连和 HTTP CONNECT 转发。Windows 浏览器启动及账号登录尚待实机验证。
+已在 macOS 测试 curl 直连和 HTTP CONNECT 转发。[Windows Server 2022 测试](https://github.com/Funnyyanne/copilot-proxy-launcher/actions/runs/51379072499)验证了旧版网页模式的 Edge 启动和 CONNECT 请求，未验证代理放行或本人登录。
 
 ## 许可证
 

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -eu
 usage() {
-  echo 'Usage: bash copilot.sh [--check] [--proxy http://HOST:PORT]' >&2
+  echo 'Usage: bash copilot.sh [--chat | --check] [--proxy http://HOST:PORT]' >&2
   exit 2
 }
+chat=0
 check=0
 proxy=''
 while (( $# )); do
   case $1 in
+    --chat) chat=1 ;;
     --check) check=1 ;;
     --proxy)
       [[ -z $proxy && ${2-} =~ ^http://([a-zA-Z0-9][a-zA-Z0-9.-]*):([1-9][0-9]{0,4})$ ]] || usage
@@ -19,6 +21,21 @@ while (( $# )); do
   shift
 done
 
+if (( chat )); then
+  (( !check )) || usage
+  script="$(dirname "$0")/chat.py"
+  [[ -f $script ]] || { echo 'Missing chat.py next to copilot.sh' >&2; exit 1; }
+  if command -v py >/dev/null; then
+    exec py -3 -I -u -X utf8 "$script" "$proxy"
+  fi
+  for runtime in python3 python; do
+    if command -v "$runtime" >/dev/null && "$runtime" -I -u -X utf8 -c 'import sys;sys.exit(sys.version_info < (3,8))' 2>/dev/null; then
+      exec "$runtime" -I -u -X utf8 "$script" "$proxy"
+    fi
+  done
+  echo 'Python 3.8+ required for chat' >&2
+  exit 1
+fi
 if (( check )); then
   failed=0
   for host in copilot.cloud.microsoft login.microsoftonline.com login.live.com; do
