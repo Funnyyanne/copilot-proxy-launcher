@@ -2,7 +2,35 @@
 
 在 Windows Git Bash 或 PowerShell 中与 Microsoft 365 Copilot 多轮问答，也可打开网页版。脚本不提供代理服务器，不修改系统代理。本项目与微软无隶属关系。
 
-## 终端聊天（预览）
+## Basic 网页辅助聊天（实验性）
+
+适用于公司已允许使用 Copilot 网页且允许浏览器自动化的场景。此模式不需要 Entra 应用 ID，不调用 Graph Chat API。它使用 Playwright Core 操作现有 Microsoft Edge，登录和问答都需要网页可访问。若公司禁用了该站点或自动化，请联系管理员。
+
+安装 Git for Windows、Node.js 22 或更新版本和 Edge。如果使用已包含 node_modules/playwright-core 的离线包，跳过 npm 安装命令。在仓库根目录运行以下命令，首行只需在安装或升级时运行。
+
+```bash
+npm ci --ignore-scripts
+bash copilot.sh --basic
+```
+
+Windows PowerShell 可以这样运行：
+
+```powershell
+npm.cmd ci --ignore-scripts
+& "C:\Program Files\Git\bin\bash.exe" ./copilot.sh --basic
+```
+
+使用已有的获准 HTTP 代理时，在启动命令末尾添加 `--proxy http://127.0.0.1:7890`，换成实际地址。代理会用于本次独立浏览器会话，包括登录页面。
+
+1. 在弹出的独立 Edge 窗口登录公司账号，打开新的 Copilot 聊天。不要在终端输入密码、验证码或令牌。
+2. 保持该标签页打开，回到终端输入 `/ready` 检查输入框，再逐条输入问题。每次按回车都会将该行发到当前网页对话。等待回复时不要切换聊天或同时编辑网页。
+3. 若网页更新导致回答识别失败，最长等待约两分钟。先检查问题是否已经发送，在 Edge 选中回答，再在终端输入 `/read` 读取选中文字。脚本不会自动重发。输入 `/exit` 关闭会话，下次启动需重新登录。
+
+网页选择器与回答完成判断属于启发式检测，可能漏读或截断，请以网页原文为准。脚本不会主动导出 Cookie 或保存问答，终端回滚区和微软服务仍可能保留内容。组织策略、企业单点登录或页面结构可能导致此模式不可用。
+
+测试命令为 `node --test tests/basic.test.cjs`。使用 macOS Edge 和本地模拟页面进行了交互测试，尚未验证真实 Basic 账号或 Windows 上的该模式。
+
+## Graph 终端聊天（预览）
 
 安装 Git for Windows 和 Python 3.8 或以上版本，下载整个仓库，确保 `copilot.sh` 和 `chat.py` 在同一目录。仅依赖 Python 标准库。
 

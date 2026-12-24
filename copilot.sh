@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 set -eu
 usage() {
-  echo 'Usage: bash copilot.sh [--chat | --check] [--proxy http://HOST:PORT]' >&2
+  echo 'Usage: bash copilot.sh [--basic | --chat | --check] [--proxy http://HOST:PORT]' >&2
   exit 2
 }
+basic=0
 chat=0
 check=0
 proxy=''
 while (( $# )); do
   case $1 in
+    --basic) basic=1 ;;
     --chat) chat=1 ;;
     --check) check=1 ;;
     --proxy)
@@ -21,6 +23,11 @@ while (( $# )); do
   shift
 done
 
+if (( basic )); then
+  (( !chat && !check )) || usage
+  command -v node >/dev/null || { echo 'Basic needs Node.js 22+ and Microsoft Edge.' >&2; exit 1; }
+  exec node "$(dirname "$0")/basic.cjs" "$proxy"
+fi
 if (( chat )); then
   (( !check )) || usage
   script="$(dirname "$0")/chat.py"

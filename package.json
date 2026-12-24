@@ -1,0 +1,6 @@
+{
+  "name": "copilot-proxy-launcher",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": { "playwright-core": "1.62.1" }
+}
